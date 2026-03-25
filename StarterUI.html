@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #1a1a2e; color: #e0e0e0; padding: 20px; }
+  h1 { text-align: center; color: #FFD700; font-size: 22px; margin-bottom: 6px; }
+  p.subtitle { text-align: center; color: #aaa; margin-bottom: 16px; font-size: 13px; }
+
+  .name-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; }
+  .name-row label { font-size: 14px; }
+  .name-row input { padding: 6px 10px; border-radius: 6px; border: 1px solid #555; background: #2a2a4a; color: #fff; font-size: 14px; width: 180px; }
+
+  .starters { display: flex; gap: 14px; justify-content: center; }
+  .card {
+    background: #16213e; border: 2px solid #333; border-radius: 12px;
+    padding: 16px; width: 185px; cursor: pointer; transition: all 0.2s;
+    text-align: center;
+  }
+  .card:hover { border-color: #FFD700; transform: translateY(-4px); box-shadow: 0 6px 20px rgba(255,215,0,0.3); }
+  .card.selected { border-color: #FFD700; background: #2a2a4a; }
+  .sprite { font-size: 42px; margin: 8px 0; }
+  .pname { font-size: 16px; font-weight: bold; color: #FFD700; }
+  .type-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 10px;
+    font-size: 11px; font-weight: bold; margin: 2px;
+  }
+  .stats { margin-top: 10px; font-size: 12px; color: #ccc; text-align: left; }
+  .stats table { width: 100%; }
+  .stats td { padding: 1px 4px; }
+  .stats td:first-child { color: #aaa; }
+  .stats td:last-child { color: #fff; text-align: right; font-weight: bold; }
+  .desc { font-size: 11px; color: #888; margin-top: 8px; font-style: italic; }
+
+  .footer { margin-top: 20px; text-align: center; }
+  .btn {
+    padding: 10px 28px; font-size: 15px; border: none; border-radius: 8px;
+    background: #FFD700; color: #000; font-weight: bold; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn:hover { background: #FFA500; }
+  .btn:disabled { background: #555; color: #888; cursor: not-allowed; }
+  .error { color: #ff6b6b; margin-top: 8px; font-size: 13px; }
+
+  /* Type colors */
+  .Fire     { background:#F08030; color:#fff; }
+  .Water    { background:#6890F0; color:#fff; }
+  .Grass    { background:#78C850; color:#fff; }
+  .Poison   { background:#A040A0; color:#fff; }
+  .Electric { background:#F8D030; color:#000; }
+  .Normal   { background:#A8A878; color:#fff; }
+</style>
+</head>
+<body>
+
+<h1>🌟 Choose Your Starter!</h1>
+<p class="subtitle">Pick one Pokémon to begin your journey.</p>
+
+<div class="name-row">
+  <label>Your name:</label>
+  <input id="trainerName" type="text" placeholder="Trainer" maxlength="16" value="Trainer">
+</div>
+
+<div class="starters" id="starters"></div>
+
+<div class="footer">
+  <button class="btn" id="confirmBtn" onclick="confirm()" disabled>Choose!</button>
+  <div class="error" id="errMsg"></div>
+</div>
+
+<script>
+const STARTERS = [
+  {
+    name: 'Flameling', types: ['Fire'], sprite: '🦎🔥',
+    desc: 'A small fire lizard that radiates warmth.',
+    stats: { HP:39, Atk:52, Def:43, SpAtk:60, SpDef:50, Spd:65 },
+    firstMove: 'Ember'
+  },
+  {
+    name: 'Aquapup', types: ['Water'], sprite: '🐶💧',
+    desc: 'A water-loving puppy with a sturdy shell.',
+    stats: { HP:44, Atk:48, Def:65, SpAtk:50, SpDef:64, Spd:43 },
+    firstMove: 'Water Gun'
+  },
+  {
+    name: 'Sproutling', types: ['Grass','Poison'], sprite: '🌱',
+    desc: 'A tiny sprout with a toxic, sweet scent.',
+    stats: { HP:45, Atk:49, Def:49, SpAtk:65, SpDef:65, Spd:45 },
+    firstMove: 'Vine Whip'
+  },
+];
+
+const TYPE_COLORS = {
+  Fire:'Fire', Water:'Water', Grass:'Grass',
+  Poison:'Poison', Electric:'Electric', Normal:'Normal'
+};
+
+let selected = null;
+
+function render() {
+  const el = document.getElementById('starters');
+  el.innerHTML = STARTERS.map((s, i) => `
+    <div class="card ${selected === i ? 'selected' : ''}" onclick="select(${i})">
+      <div class="sprite">${s.sprite}</div>
+      <div class="pname">${s.name}</div>
+      <div style="margin:4px 0">
+        ${s.types.map(t => `<span class="type-badge ${t}">${t}</span>`).join('')}
+      </div>
+      <div class="stats">
+        <table>
+          ${Object.entries(s.stats).map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}
+        </table>
+      </div>
+      <div class="desc">${s.desc}</div>
+    </div>
+  `).join('');
+}
+
+function select(i) {
+  selected = i;
+  document.getElementById('confirmBtn').disabled = false;
+  render();
+}
+
+function confirm() {
+  const name = document.getElementById('trainerName').value.trim() || 'Trainer';
+  if (selected === null) {
+    document.getElementById('errMsg').textContent = 'Please select a starter!';
+    return;
+  }
+  document.getElementById('confirmBtn').disabled = true;
+  document.getElementById('confirmBtn').textContent = 'Starting...';
+  google.script.run
+    .withSuccessHandler(() => google.script.host.close())
+    .withFailureHandler(e => {
+      document.getElementById('errMsg').textContent = 'Error: ' + e.message;
+      document.getElementById('confirmBtn').disabled = false;
+      document.getElementById('confirmBtn').textContent = 'Choose!';
+    })
+    .beginGame(name, STARTERS[selected].name);
+}
+
+render();
+</script>
+</body>
+</html>

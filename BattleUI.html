@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0d0d1a; color: #e0e0e0; padding: 14px; overflow: hidden; }
+
+  /* ── BATTLEFIELD ── */
+  .battlefield {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    background: linear-gradient(180deg, #1a1a3e 0%, #2a2a5e 60%, #3a3a2a 100%);
+    border-radius: 10px; padding: 16px 20px 10px;
+    height: 190px; position: relative; margin-bottom: 10px;
+  }
+  .poke-box { text-align: center; width: 200px; }
+  .poke-sprite { font-size: 52px; line-height: 1; }
+  .poke-name { font-weight: bold; font-size: 13px; margin-top: 4px; }
+  .poke-level { font-size: 11px; color: #aaa; }
+  .poke-status {
+    display: inline-block; padding: 1px 7px; border-radius: 8px;
+    font-size: 10px; font-weight: bold; margin-top: 2px;
+  }
+  .hp-bar-wrap { margin-top: 5px; }
+  .hp-label { font-size: 11px; color: #aaa; margin-bottom: 2px; }
+  .hp-bar-bg { background: #333; border-radius: 4px; height: 8px; overflow: hidden; }
+  .hp-bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s; }
+  .hp-text { font-size: 11px; margin-top: 2px; }
+  .xp-bar-bg { background: #1a1a4a; border-radius: 3px; height: 4px; margin-top: 3px; overflow: hidden; }
+  .xp-bar-fill { height: 100%; background: #3080ff; border-radius: 3px; transition: width 0.4s; }
+
+  .vs-badge {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    background: #FFD700; color: #000; font-weight: bold; font-size: 16px;
+    border-radius: 50%; width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── LOG ── */
+  .battle-log {
+    background: #111122; border: 1px solid #333; border-radius: 8px;
+    padding: 8px 12px; height: 90px; overflow-y: auto; font-size: 12px;
+    line-height: 1.6; margin-bottom: 10px;
+  }
+  .battle-log p { margin: 0; }
+  .battle-log p:last-child { color: #FFD700; }
+
+  /* ── MOVE BUTTONS ── */
+  .move-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .move-btn {
+    padding: 8px 6px; border: none; border-radius: 7px;
+    font-size: 12px; font-weight: bold; cursor: pointer;
+    transition: all 0.15s; text-align: left;
+  }
+  .move-btn:hover:not(:disabled) { filter: brightness(1.2); transform: translateY(-1px); }
+  .move-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .move-btn .mname { display: block; }
+  .move-btn .minfo { display: block; font-size: 10px; font-weight: normal; opacity: 0.8; }
+
+  /* ── ACTION BAR ── */
+  .action-bar { display: flex; gap: 6px; }
+  .action-btn {
+    flex: 1; padding: 8px; border: none; border-radius: 7px;
+    font-size: 13px; font-weight: bold; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .action-btn:hover:not(:disabled) { filter: brightness(1.15); }
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .run-btn  { background: #555; color: #fff; }
+  .heal-btn { background: #2a8a2a; color: #fff; }
+
+  /* ── RESULT OVERLAY ── */
+  .result-overlay {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.8); align-items: center; justify-content: center;
+    flex-direction: column; z-index: 99;
+  }
+  .result-overlay.show { display: flex; }
+  .result-box {
+    background: #1a1a3e; border: 2px solid #FFD700; border-radius: 14px;
+    padding: 30px 40px; text-align: center;
+  }
+  .result-title { font-size: 28px; font-weight: bold; margin-bottom: 10px; }
+  .result-log { font-size: 12px; color: #ccc; margin-bottom: 16px; max-width: 340px; line-height: 1.6; }
+  .close-btn {
+    padding: 10px 28px; background: #FFD700; color: #000;
+    border: none; border-radius: 8px; font-size: 15px; font-weight: bold;
+    cursor: pointer;
+  }
+
+  /* Type colors for move buttons */
+  .t-Normal   { background:#A8A878; color:#fff; }
+  .t-Fire     { background:#F08030; color:#fff; }
+  .t-Water    { background:#6890F0; color:#fff; }
+  .t-Grass    { background:#78C850; color:#fff; }
+  .t-Electric { background:#F8D030; color:#000; }
+  .t-Ice      { background:#98D8D8; color:#000; }
+  .t-Fighting { background:#C03028; color:#fff; }
+  .t-Poison   { background:#A040A0; color:#fff; }
+  .t-Ground   { background:#E0C068; color:#000; }
+  .t-Flying   { background:#A890F0; color:#fff; }
+  .t-Psychic  { background:#F85888; color:#fff; }
+  .t-Bug      { background:#A8B820; color:#fff; }
+  .t-Rock     { background:#B8A038; color:#fff; }
+  .t-Ghost    { background:#705898; color:#fff; }
+  .t-Dragon   { background:#7038F8; color:#fff; }
+  .t-Dark     { background:#705848; color:#fff; }
+  .t-Steel    { background:#B8B8D0; color:#000; }
+  .t-Fairy    { background:#EE99AC; color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- Battlefield -->
+<div class="battlefield">
+  <!-- Enemy -->
+  <div class="poke-box" style="align-self:flex-start">
+    <div class="poke-sprite" id="enemySprite">?</div>
+    <div class="poke-name"   id="enemyName">Wild ???</div>
+    <div class="poke-level"  id="enemyLevel">Lv. --</div>
+    <span class="poke-status" id="enemyStatus" style="display:none"></span>
+    <div class="hp-bar-wrap">
+      <div class="hp-bar-bg"><div class="hp-bar-fill" id="enemyHpBar" style="width:100%;background:#4caf50"></div></div>
+      <div class="hp-text" id="enemyHpText">-- / --</div>
+    </div>
+  </div>
+
+  <div class="vs-badge">VS</div>
+
+  <!-- Player -->
+  <div class="poke-box">
+    <div class="poke-sprite" id="playerSprite">?</div>
+    <div class="poke-name"   id="playerName">Your Pokémon</div>
+    <div class="poke-level"  id="playerLevel">Lv. --</div>
+    <span class="poke-status" id="playerStatus" style="display:none"></span>
+    <div class="hp-bar-wrap">
+      <div class="hp-bar-bg"><div class="hp-bar-fill" id="playerHpBar" style="width:100%;background:#4caf50"></div></div>
+      <div class="hp-text" id="playerHpText">-- / --</div>
+    </div>
+    <div class="xp-bar-bg"><div class="xp-bar-fill" id="playerXpBar" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- Battle Log -->
+<div class="battle-log" id="battleLog">
+  <p>Loading battle...</p>
+</div>
+
+<!-- Move buttons -->
+<div class="move-grid" id="moveGrid"></div>
+
+<!-- Action bar -->
+<div class="action-bar">
+  <button class="action-btn run-btn" id="runBtn" onclick="runAway()">🏃 Run</button>
+</div>
+
+<!-- Result overlay -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-box">
+    <div class="result-title" id="resultTitle"></div>
+    <div class="result-log"   id="resultLog"></div>
+    <button class="close-btn" onclick="closeDialog()">Continue</button>
+  </div>
+</div>
+
+<script>
+// ── TYPE DATA ──────────────────────────────────────────────
+const MOVE_TYPES = {};  // will be populated from server data (we embed inline)
+
+const MOVE_DATA_CLIENT = {
+  'Tackle':       { type:'Normal',   power:40,  pp:35, cat:'Physical' },
+  'Scratch':      { type:'Normal',   power:40,  pp:35, cat:'Physical' },
+  'Pound':        { type:'Normal',   power:40,  pp:35, cat:'Physical' },
+  'Growl':        { type:'Normal',   power:0,   pp:40, cat:'Status' },
+  'Harden':       { type:'Normal',   power:0,   pp:30, cat:'Status' },
+  'Swords Dance': { type:'Normal',   power:0,   pp:20, cat:'Status' },
+  'Slam':         { type:'Normal',   power:80,  pp:20, cat:'Physical' },
+  'Hyper Beam':   { type:'Normal',   power:150, pp:5,  cat:'Special' },
+  'Ember':        { type:'Fire',     power:40,  pp:25, cat:'Special' },
+  'Flame Burst':  { type:'Fire',     power:70,  pp:15, cat:'Special' },
+  'Flamethrower': { type:'Fire',     power:90,  pp:15, cat:'Special' },
+  'Fire Blast':   { type:'Fire',     power:110, pp:5,  cat:'Special' },
+  'Water Gun':    { type:'Water',    power:40,  pp:25, cat:'Special' },
+  'Aqua Jet':     { type:'Water',    power:40,  pp:20, cat:'Physical' },
+  'Surf':         { type:'Water',    power:90,  pp:15, cat:'Special' },
+  'Hydro Pump':   { type:'Water',    power:110, pp:5,  cat:'Special' },
+  'Vine Whip':    { type:'Grass',    power:45,  pp:25, cat:'Physical' },
+  'Razor Leaf':   { type:'Grass',    power:55,  pp:25, cat:'Physical' },
+  'Solar Beam':   { type:'Grass',    power:120, pp:10, cat:'Special' },
+  'Thunder Shock':{ type:'Electric', power:40,  pp:30, cat:'Special' },
+  'Thunderbolt':  { type:'Electric', power:90,  pp:15, cat:'Special' },
+  'Thunder':      { type:'Electric', power:110, pp:10, cat:'Special' },
+  'Ice Shard':    { type:'Ice',      power:40,  pp:30, cat:'Physical' },
+  'Blizzard':     { type:'Ice',      power:110, pp:5,  cat:'Special' },
+  'Confusion':    { type:'Psychic',  power:50,  pp:25, cat:'Special' },
+  'Psybeam':      { type:'Psychic',  power:65,  pp:20, cat:'Special' },
+  'Psychic':      { type:'Psychic',  power:90,  pp:10, cat:'Special' },
+  'Agility':      { type:'Psychic',  power:0,   pp:30, cat:'Status' },
+  'Rock Throw':   { type:'Rock',     power:50,  pp:15, cat:'Physical' },
+  'Rock Slide':   { type:'Rock',     power:75,  pp:10, cat:'Physical' },
+  'Earthquake':   { type:'Ground',   power:100, pp:10, cat:'Physical' },
+  'Shadow Ball':  { type:'Ghost',    power:80,  pp:15, cat:'Special' },
+  'Bite':         { type:'Dark',     power:60,  pp:25, cat:'Physical' },
+  'Crunch':       { type:'Dark',     power:80,  pp:15, cat:'Physical' },
+  'Poison Sting': { type:'Poison',   power:15,  pp:35, cat:'Physical' },
+  'Sludge Bomb':  { type:'Poison',   power:90,  pp:10, cat:'Special' },
+  'Karate Chop':  { type:'Fighting', power:50,  pp:25, cat:'Physical' },
+  'Close Combat': { type:'Fighting', power:120, pp:5,  cat:'Physical' },
+  'Dragon Rage':  { type:'Dragon',   power:40,  pp:10, cat:'Special' },
+  'Dragon Claw':  { type:'Dragon',   power:80,  pp:15, cat:'Physical' },
+  'Recover':      { type:'Normal',   power:0,   pp:10, cat:'Status' },
+};
+
+let battleState = null;
+let busy = false;
+
+// ── INIT ────────────────────────────────────────────────────
+window.onload = () => {
+  setLog(['Entering battle...']);
+  setButtonsEnabled(false);
+  google.script.run
+    .withSuccessHandler(onStateUpdate)
+    .withFailureHandler(onError)
+    .initBattle();
+};
+
+// ── STATE UPDATE ────────────────────────────────────────────
+function onStateUpdate(state) {
+  busy = false;
+  if (!state || state.error) { setLog([state ? state.error : 'Unknown error']); return; }
+  battleState = state;
+  renderState(state);
+}
+
+function renderState(s) {
+  // Enemy
+  document.getElementById('enemySprite').textContent = s.enemy.sprite;
+  document.getElementById('enemyName').textContent   = `Wild ${s.enemy.nickname}`;
+  document.getElementById('enemyLevel').textContent  = `Lv. ${s.enemy.level}`;
+  renderHpBar('enemy', s.enemy.hp, s.enemy.maxHp);
+  renderStatus('enemy', s.enemy.status);
+
+  // Player
+  document.getElementById('playerSprite').textContent = s.player.sprite;
+  document.getElementById('playerName').textContent   = s.player.nickname;
+  document.getElementById('playerLevel').textContent  = `Lv. ${s.player.level}`;
+  renderHpBar('player', s.player.hp, s.player.maxHp);
+  renderStatus('player', s.player.status);
+  renderXpBar(s.player.xp, s.player.xpNext, s.player.level);
+
+  // Moves
+  renderMoves(s.player.moves);
+
+  // Log
+  setLog(s.log);
+
+  // Enable/disable buttons
+  setButtonsEnabled(!s.over);
+
+  // Show result if battle is over
+  if (s.over) {
+    setTimeout(() => showResult(s), 800);
+  }
+}
+
+function renderHpBar(side, hp, maxHp) {
+  const pct = maxHp > 0 ? Math.max(0, (hp / maxHp) * 100) : 0;
+  const fill = document.getElementById(side + 'HpBar');
+  fill.style.width = pct + '%';
+  fill.style.background = pct > 50 ? '#4caf50' : pct > 25 ? '#ff9800' : '#f44336';
+  document.getElementById(side + 'HpText').textContent = `${hp} / ${maxHp}`;
+}
+
+function renderXpBar(xp, xpNext, level) {
+  if (level >= 100) { document.getElementById('playerXpBar').style.width = '100%'; return; }
+  const xpCurrent = xp - xpForLevel(level);
+  const xpNeeded  = xpNext - xpForLevel(level);
+  const pct = xpNeeded > 0 ? Math.min(100, (xpCurrent / xpNeeded) * 100) : 0;
+  document.getElementById('playerXpBar').style.width = pct + '%';
+}
+
+function xpForLevel(lvl) { return Math.floor(Math.pow(lvl, 3) * 0.8); }
+
+function renderStatus(side, status) {
+  const el = document.getElementById(side + 'Status');
+  if (!status || status === 'none') { el.style.display = 'none'; return; }
+  el.style.display = 'inline-block';
+  el.textContent = status.toUpperCase();
+  const colors = { burn:'#FF4500', poison:'#9B59B6', paralyze:'#F1C40F', freeze:'#AED6F1', confuse:'#F0E68C' };
+  el.style.background = colors[status] || '#888';
+  el.style.color = (status === 'paralyze' || status === 'freeze' || status === 'confuse') ? '#000' : '#fff';
+}
+
+function renderMoves(moves) {
+  const grid = document.getElementById('moveGrid');
+  grid.innerHTML = '';
+  for (const m of moves) {
+    const mdata = MOVE_DATA_CLIENT[m.name] || { type:'Normal', power:0, cat:'Status' };
+    const noPP = m.ppLeft <= 0;
+    const btn = document.createElement('button');
+    btn.className = `move-btn t-${mdata.type}`;
+    btn.disabled = noPP;
+    btn.innerHTML = `
+      <span class="mname">${m.name}</span>
+      <span class="minfo">${mdata.type} · ${mdata.cat} · Pwr ${mdata.power || '—'} · PP ${m.ppLeft}/${m.ppMax}</span>
+    `;
+    btn.onclick = () => useMove(m.name);
+    grid.appendChild(btn);
+  }
+}
+
+// ── ACTIONS ─────────────────────────────────────────────────
+function useMove(moveName) {
+  if (busy) return;
+  busy = true;
+  setButtonsEnabled(false);
+  google.script.run
+    .withSuccessHandler(onStateUpdate)
+    .withFailureHandler(onError)
+    .executeMove(moveName);
+}
+
+function runAway() {
+  if (busy) return;
+  busy = true;
+  setButtonsEnabled(false);
+  google.script.run
+    .withSuccessHandler(onStateUpdate)
+    .withFailureHandler(onError)
+    .runFromBattle();
+}
+
+// ── RESULT SCREEN ───────────────────────────────────────────
+const RESULT_CONFIG = {
+  win:    { emoji:'🏆', title:'Victory!',      color:'#FFD700' },
+  lose:   { emoji:'💀', title:'Blacked Out...',color:'#f44336' },
+  run:    { emoji:'🏃', title:'Got Away!',     color:'#888' },
+  switch: { emoji:'🔄', title:'Switch!',       color:'#4FC3F7' },
+};
+
+function showResult(s) {
+  const cfg = RESULT_CONFIG[s.result] || RESULT_CONFIG.run;
+  document.getElementById('resultTitle').innerHTML = `${cfg.emoji} ${cfg.title}`;
+  document.getElementById('resultTitle').style.color = cfg.color;
+  document.getElementById('resultLog').textContent = s.log.join('\n');
+  document.getElementById('resultOverlay').classList.add('show');
+}
+
+function closeDialog() {
+  google.script.run.onBattleEnd();
+  google.script.host.close();
+}
+
+// ── HELPERS ─────────────────────────────────────────────────
+function setButtonsEnabled(enabled) {
+  document.querySelectorAll('.move-btn, .action-btn').forEach(b => {
+    if (!b.classList.contains('move-btn') || (battleState && battleState.player.moves.find(m => m.name === b.querySelector('.mname').textContent && m.ppLeft > 0))) {
+      b.disabled = !enabled;
+    }
+  });
+  if (enabled) renderMoves(battleState?.player?.moves || []);
+}
+
+function setLog(lines) {
+  const log = document.getElementById('battleLog');
+  log.innerHTML = lines.map(l => `<p>${escHtml(l)}</p>`).join('');
+  log.scrollTop = log.scrollHeight;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function onError(e) {
+  busy = false;
+  setLog(['Error: ' + (e.message || e)]);
+  setButtonsEnabled(true);
+}
+</script>
+</body>
+</html>
