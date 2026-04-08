@@ -6,13 +6,13 @@
 // Menu setup on spreadsheet open
 // ----------------------------------------------------------
 function onOpen() {
-  SpreadsheetApp.getUi()
-    .createMenu('🎮 PokéScript')
+  const ui = SpreadsheetApp.getUi();
+  ui.createMenu('🎮 PokéScript')
     .addItem('🌟 New Game',    'startNewGame')
     .addItem('▶️  Continue',    'continueGame')
     .addSeparator()
     .addSubMenu(
-      SpreadsheetApp.getUi().createMenu('⬆️⬇️⬅️➡️ Move')
+      ui.createMenu('⬆️⬇️⬅️➡️ Move')
         .addItem('⬆️  Up',    'moveUp')
         .addItem('⬇️  Down',  'moveDown')
         .addItem('⬅️  Left',  'moveLeft')
@@ -24,6 +24,10 @@ function onOpen() {
     .addItem('💾 Save Game',    'manualSave')
     .addSeparator()
     .addItem('❌ Reset Game',   'resetGame')
+    .addToUi();
+
+  ui.createMenu('🏀 NBA Career Sim')
+    .addItem('🏀 Launch Game', 'openNBACareer')
     .addToUi();
 }
 

@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --bg:#0a0a12; --bg2:#12121e; --bg3:#1a1a2e; --bg4:#242440;
+    --accent:#e94560; --accent2:#ff6b81; --gold:#f5a623; --silver:#c0c0c0;
+    --bronze:#cd7f32; --hof:#9b59b6; --green:#2ecc71; --blue:#3498db;
+    --text:#eaeaea; --text2:#a0a0b8; --text3:#6a6a80;
+    --win:#2ecc71; --loss:#e74c3c; --border:#2a2a44; --rad:8px;
+  }
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+
+  /* SCREENS */
+  .screen { display:none; flex:1; overflow-y:auto; }
+  .screen.active { display:flex; flex-direction:column; }
+
+  /* MENU */
+  #menu { justify-content:center; align-items:center; background:radial-gradient(ellipse at top,var(--bg3),var(--bg) 70%); }
+  .menu-inner { text-align:center; }
+  .logo { font-size:3.5rem; margin-bottom:4px; }
+  .title { font-size:1.8rem; font-weight:900; letter-spacing:3px; background:linear-gradient(135deg,var(--accent),var(--gold)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .sub { color:var(--text2); margin:4px 0 20px; font-size:0.9rem; }
+  .menu-btns { display:flex; flex-direction:column; gap:8px; align-items:center; }
+
+  /* BUTTONS */
+  .btn { border:none; cursor:pointer; font-family:'Inter',sans-serif; font-weight:700; letter-spacing:1px; border-radius:var(--rad); padding:10px 24px; font-size:0.8rem; transition:all .15s; text-transform:uppercase; }
+  .btn:hover:not(:disabled) { filter:brightness(1.15); transform:translateY(-1px); }
+  .btn:disabled { opacity:.35; cursor:not-allowed; transform:none; }
+  .btn-pri  { background:var(--accent); color:#fff; }
+  .btn-sec  { background:var(--bg4); color:var(--text); }
+  .btn-gold { background:linear-gradient(135deg,var(--gold),#e67e22); color:#000; font-weight:800; }
+  .btn-blue { background:linear-gradient(135deg,var(--blue),#2980b9); color:#fff; }
+  .btn-ghost{ background:transparent; color:var(--text2); border:1px solid var(--border); }
+  .btn-lg   { padding:13px 42px; font-size:.9rem; min-width:200px; }
+  .btn-sm   { padding:6px 12px; font-size:.7rem; }
+  .btn-w    { width:100%; }
+
+  /* CREATE */
+  #create { padding:16px 20px; align-items:center; }
+  .create-inner { max-width:650px; width:100%; }
+  .sec-title { font-size:1.2rem; font-weight:900; letter-spacing:2px; color:var(--accent); text-align:center; margin-bottom:16px; }
+  .fg { margin-bottom:14px; }
+  .fg label { display:block; font-size:.65rem; font-weight:700; letter-spacing:2px; color:var(--text3); margin-bottom:4px; }
+  .inp { width:100%; padding:10px 12px; background:var(--bg3); border:2px solid var(--border); border-radius:var(--rad); color:var(--text); font-size:.9rem; font-family:'Inter',sans-serif; outline:none; }
+  .inp:focus { border-color:var(--accent); }
+
+  .pos-row { display:flex; gap:6px; flex-wrap:wrap; }
+  .pos-btn { flex:1; min-width:80px; padding:10px 4px; background:var(--bg3); border:2px solid var(--border); border-radius:var(--rad); color:var(--text); cursor:pointer; text-align:center; font-weight:800; font-size:1rem; font-family:'Inter',sans-serif; }
+  .pos-btn span { display:block; font-size:.55rem; font-weight:500; color:var(--text3); margin-top:2px; }
+  .pos-btn:hover { border-color:var(--accent); }
+  .pos-btn.sel { border-color:var(--accent); background:rgba(233,69,96,.12); }
+
+  .team-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:4px; max-height:160px; overflow-y:auto; }
+  .team-btn { padding:6px; background:var(--bg3); border:2px solid var(--border); border-radius:6px; color:var(--text); cursor:pointer; font-size:.6rem; font-weight:600; font-family:'Inter',sans-serif; text-align:center; }
+  .team-btn:hover { border-color:var(--accent); }
+  .team-btn.sel { border-color:var(--gold); background:rgba(245,166,35,.1); }
+  .team-ovr { font-size:.55rem; color:var(--text3); }
+
+  .attr-preview { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:5px; }
+  .ab { display:flex; align-items:center; gap:6px; }
+  .ab-lbl { font-size:.6rem; font-weight:600; color:var(--text2); width:75px; text-transform:uppercase; }
+  .ab-track { flex:1; height:6px; background:var(--bg4); border-radius:3px; overflow:hidden; }
+  .ab-fill { height:100%; border-radius:3px; }
+  .ab-val { font-size:.65rem; font-weight:700; width:22px; text-align:right; }
+
+  .create-foot { display:flex; justify-content:space-between; margin-top:16px; }
+
+  /* DASHBOARD */
+  #dash { padding:0; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; padding:8px 14px; background:var(--bg2); border-bottom:1px solid var(--border); gap:6px; }
+  .tbl, .tbr { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .p-badge { background:var(--accent); color:#fff; padding:3px 8px; border-radius:4px; font-size:.65rem; font-weight:800; }
+  .d-name { font-weight:700; font-size:.95rem; }
+  .d-team { color:var(--text2); font-size:.75rem; }
+  .ovr-b { background:var(--gold); color:#000; padding:3px 8px; border-radius:4px; font-size:.75rem; font-weight:800; }
+  .vc-b { color:var(--green); font-size:.75rem; }
+  .szn-b { color:var(--blue); font-size:.75rem; }
+
+  .nav { display:flex; background:var(--bg2); border-bottom:1px solid var(--border); overflow-x:auto; padding:0 8px; }
+  .nav button { padding:8px 14px; background:none; border:none; color:var(--text3); font-family:'Inter',sans-serif; font-weight:600; font-size:.7rem; letter-spacing:1px; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
+  .nav button:hover { color:var(--text); }
+  .nav button.on { color:var(--accent); border-bottom-color:var(--accent); }
+
+  .tab { display:none; flex:1; padding:14px; overflow-y:auto; }
+  .tab.on { display:block; }
+
+  /* HUB */
+  .hub-g { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; margin-bottom:12px; }
+  .card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--rad); padding:14px; }
+  .card-t { font-size:.6rem; font-weight:700; letter-spacing:2px; color:var(--text3); margin-bottom:8px; }
+  .rec { display:flex; align-items:baseline; gap:6px; justify-content:center; }
+  .rec .w { font-size:2.2rem; font-weight:900; color:var(--win); }
+  .rec .l { font-size:2.2rem; font-weight:900; color:var(--loss); }
+  .rec .sep { font-size:1.4rem; color:var(--text3); }
+  .gl { text-align:center; color:var(--text3); font-size:.7rem; margin-top:2px; }
+  .ms { display:flex; gap:10px; flex-wrap:wrap; }
+  .ms-i { text-align:center; }
+  .ms-v { display:block; font-size:1.2rem; font-weight:800; }
+  .ms-l { display:block; font-size:.5rem; color:var(--text3); letter-spacing:1px; font-weight:600; }
+  .act { display:flex; flex-direction:column; gap:5px; }
+  .act .btn { width:100%; }
+
+  /* LAST GAME */
+  .lg-box { background:var(--bg2); border:1px solid var(--border); border-radius:var(--rad); padding:14px; margin-bottom:12px; }
+  .g-out { text-align:center; font-weight:800; font-size:1rem; margin-bottom:4px; }
+  .g-res { display:flex; align-items:center; justify-content:center; gap:14px; margin:6px 0; }
+  .g-tm { text-align:center; }
+  .g-tn { font-size:.7rem; color:var(--text2); }
+  .g-sc { font-size:1.6rem; font-weight:900; }
+  .g-vs { font-size:.7rem; color:var(--text3); }
+  .g-sl { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:8px; }
+  .g-sl .ms-v { font-size:.9rem; }
+  .g-det { text-align:center; color:var(--text3); font-size:.65rem; margin-top:4px; }
+  .g-vc { text-align:center; color:var(--green); font-weight:700; font-size:.8rem; margin-top:4px; }
+
+  /* PLAYOFF */
+  .po-box { background:var(--bg2); border:1px solid var(--border); border-radius:var(--rad); padding:14px; }
+  .po-rd { margin-bottom:8px; padding:8px; background:var(--bg3); border-radius:6px; }
+  .po-rn { font-weight:700; font-size:.8rem; margin-bottom:3px; }
+  .po-rs { font-size:.75rem; color:var(--text2); }
+
+  /* STATS */
+  .s-sec { margin-bottom:18px; }
+  .s-sec h3 { font-size:.75rem; letter-spacing:2px; color:var(--text3); margin-bottom:8px; text-transform:uppercase; }
+  .s-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:8px; }
+  .s-card { background:var(--bg2); border:1px solid var(--border); border-radius:6px; padding:10px; text-align:center; }
+  .s-card .ms-v { font-size:1.2rem; color:var(--accent2); }
+
+  table.log { width:100%; border-collapse:collapse; font-size:.65rem; }
+  table.log th { padding:5px; text-align:center; color:var(--text3); font-weight:600; border-bottom:1px solid var(--border); }
+  table.log td { padding:5px; text-align:center; border-bottom:1px solid var(--border); }
+  table.log tr:hover { background:var(--bg3); }
+
+  /* UPGRADES */
+  .up-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:6px; }
+  .up-head h3 { font-size:.75rem; letter-spacing:2px; color:var(--text3); }
+  .up-vc { color:var(--green); font-size:.9rem; }
+  .up-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:8px; }
+  .up-card { display:flex; align-items:center; gap:8px; background:var(--bg2); border:1px solid var(--border); border-radius:var(--rad); padding:10px; }
+  .up-info { width:90px; }
+  .up-nm { font-weight:700; font-size:.75rem; text-transform:capitalize; }
+  .up-val { font-size:1.1rem; font-weight:900; color:var(--accent); }
+  .up-bar { flex:1; }
+  .up-track { height:8px; background:var(--bg4); border-radius:4px; overflow:hidden; }
+  .up-fill { height:100%; border-radius:4px; }
+  .up-cost { font-size:.6rem; color:var(--text3); margin-top:2px; }
+
+  /* BADGES */
+  .bd-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:8px; }
+  .bd-card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--rad); padding:12px; text-align:center; }
+  .bd-card.earned { border-color:var(--gold); }
+  .bd-card.locked { opacity:.35; }
+  .bd-icon { font-size:1.6rem; margin-bottom:4px; }
+  .bd-name { font-weight:700; font-size:.8rem; }
+  .bd-tier { font-size:.6rem; font-weight:700; letter-spacing:1px; margin-top:2px; }
+  .bd-desc { font-size:.6rem; color:var(--text3); margin-top:2px; }
+  .c-bronze { color:var(--bronze); } .c-silver { color:var(--silver); } .c-gold { color:var(--gold); } .c-hof { color:var(--hof); }
+
+  /* AWARDS */
+  .aw-sum { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .aw-ct { background:var(--bg2); border:1px solid var(--border); border-radius:var(--rad); padding:10px 16px; text-align:center; }
+  .aw-ct .n { font-size:1.5rem; font-weight:900; color:var(--gold); }
+  .aw-ct .al { font-size:.55rem; color:var(--text3); letter-spacing:1px; }
+  .aw-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:6px; }
+  .aw-item { background:var(--bg2); border:1px solid var(--border); border-radius:6px; padding:8px 12px; display:flex; align-items:center; gap:8px; }
+  .aw-icon { font-size:1.2rem; }
+  .aw-text { font-size:.75rem; font-weight:600; }
+
+  /* HISTORY */
+  table.hist { width:100%; border-collapse:collapse; font-size:.7rem; }
+  table.hist th { padding:7px; text-align:center; color:var(--text3); font-weight:600; border-bottom:1px solid var(--border); }
+  table.hist td { padding:7px; text-align:center; border-bottom:1px solid var(--border); }
+
+  /* MODAL */
+  .modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,.8); z-index:100; display:none; justify-content:center; align-items:center; padding:16px; }
+  .modal.show { display:flex; }
+  .modal-c { background:var(--bg2); border:1px solid var(--border); border-radius:var(--rad); padding:24px; max-width:420px; width:100%; text-align:center; }
+  .modal-c h2 { font-size:1.2rem; margin-bottom:10px; }
+  .modal-c .btn { margin-top:12px; }
+
+  .cg { color:var(--green); } .cr { color:var(--loss); } .cy { color:var(--gold); }
+  ::-webkit-scrollbar { width:5px; height:5px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--bg4); border-radius:3px; }
+</style>
+</head>
+<body>
+
+<!-- ========== MENU ========== -->
+<div id="menu" class="screen active">
+  <div class="menu-inner">
+    <div class="logo">🏀</div>
+    <div class="title">NBA CAREER SIM</div>
+    <div class="sub">Build your legacy. Become the MVP.</div>
+    <div class="menu-btns">
+      <button class="btn btn-pri btn-lg" onclick="go('create')">NEW CAREER</button>
+      <button class="btn btn-sec btn-lg" id="contBtn" style="display:none" onclick="loadSave()">CONTINUE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== CREATE ========== -->
+<div id="create" class="screen">
+  <div class="create-inner">
+    <div class="sec-title">CREATE YOUR PLAYER</div>
+    <div class="fg">
+      <label>PLAYER NAME</label>
+      <input type="text" class="inp" id="pName" placeholder="Enter your name" maxlength="24">
+    </div>
+    <div class="fg">
+      <label>POSITION</label>
+      <div class="pos-row" id="posRow"></div>
+    </div>
+    <div class="fg">
+      <label>SELECT TEAM</label>
+      <div class="team-grid" id="teamGrid"></div>
+    </div>
+    <div class="fg">
+      <label>ATTRIBUTE PREVIEW</label>
+      <div class="attr-preview" id="attrPrev"></div>
+    </div>
+    <div class="create-foot">
+      <button class="btn btn-ghost" onclick="go('menu')">BACK</button>
+      <button class="btn btn-pri btn-lg" onclick="startCareer()">START CAREER</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== DASHBOARD ========== -->
+<div id="dash" class="screen">
+  <div class="topbar">
+    <div class="tbl">
+      <span class="p-badge" id="dPos"></span>
+      <span class="d-name" id="dName"></span>
+      <span class="d-team" id="dTeam"></span>
+    </div>
+    <div class="tbr">
+      <span class="ovr-b" id="dOvr"></span>
+      <span class="vc-b">VC: <b id="dVc">0</b></span>
+      <span class="szn-b">Season <b id="dSzn">1</b></span>
+    </div>
+  </div>
+  <div class="nav" id="navBar"></div>
+
+  <div id="t-hub"     class="tab on"></div>
+  <div id="t-stats"   class="tab"></div>
+  <div id="t-upgrades" class="tab"></div>
+  <div id="t-badges"  class="tab"></div>
+  <div id="t-awards"  class="tab"></div>
+  <div id="t-history" class="tab"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal"><div class="modal-c" id="modalC"></div></div>
+
+<script>
+/* ===== STATE ===== */
+var P = null;                 // player data
+var selPos = 'PG';
+var selTeam = 0;
+var teams = [], posDefs = {}, badgeInfo = {};
+var TABS = ['hub','stats','upgrades','badges','awards','history'];
+
+/* ===== INIT ===== */
+window.onload = function() {
+  google.script.run.withSuccessHandler(function(t){ teams=t; buildTeams(); }).nbaGetTeams();
+  google.script.run.withSuccessHandler(function(d){ posDefs=d; buildPos(); updateAttrPrev(); }).nbaGetPositions();
+  google.script.run.withSuccessHandler(function(d){ badgeInfo=d; }).nbaGetBadgesInfo();
+  google.script.run.withSuccessHandler(function(s){
+    if(s) document.getElementById('contBtn').style.display='block';
+  }).nbaLoadGame();
+  buildNav();
+};
+
+/* ===== SCREENS ===== */
+function go(id){
+  var all=document.querySelectorAll('.screen');
+  for(var i=0;i<all.length;i++) all[i].classList.remove('active');
+  document.getElementById(id).classList.add('active');
+}
+
+/* ===== NAV ===== */
+function buildNav(){
+  var h='';
+  var labels = {hub:'HUB',stats:'STATS',upgrades:'UPGRADES',badges:'BADGES',awards:'AWARDS',history:'HISTORY'};
+  for(var i=0;i<TABS.length;i++){
+    var t=TABS[i];
+    h+='<button class="'+(t==='hub'?'on':'')+'" onclick="switchTab(\''+t+'\',this)">'+labels[t]+'</button>';
+  }
+  document.getElementById('navBar').innerHTML=h;
+}
+function switchTab(id,btn){
+  for(var i=0;i<TABS.length;i++){
+    document.getElementById('t-'+TABS[i]).classList.remove('on');
+  }
+  document.getElementById('t-'+id).classList.add('on');
+  var bs=document.getElementById('navBar').querySelectorAll('button');
+  for(var j=0;j<bs.length;j++) bs[j].classList.remove('on');
+  btn.classList.add('on');
+  if(id==='stats')    rStats();
+  if(id==='upgrades') rUpgrades();
+  if(id==='badges')   rBadges();
+  if(id==='awards')   rAwards();
+  if(id==='history')  rHistory();
+}
+
+/* ===== CREATE ===== */
+function buildPos(){
+  var ps=['PG','SG','SF','PF','C'];
+  var full={PG:'Point Guard',SG:'Shooting Guard',SF:'Small Forward',PF:'Power Forward',C:'Center'};
+  var h='';
+  for(var i=0;i<ps.length;i++){
+    h+='<button class="pos-btn'+(ps[i]===selPos?' sel':'')+'" data-p="'+ps[i]+'" onclick="pickPos(this)">'+ps[i]+'<span>'+full[ps[i]]+'</span></button>';
+  }
+  document.getElementById('posRow').innerHTML=h;
+}
+function pickPos(el){
+  var bs=document.querySelectorAll('.pos-btn');
+  for(var i=0;i<bs.length;i++) bs[i].classList.remove('sel');
+  el.classList.add('sel');
+  selPos=el.getAttribute('data-p');
+  updateAttrPrev();
+}
+function buildTeams(){
+  var h='';
+  for(var i=0;i<teams.length;i++){
+    h+='<button class="team-btn'+(i===0?' sel':'')+'" data-i="'+i+'" onclick="pickTeam(this)">'+teams[i].abbr+' <span class="team-ovr">'+teams[i].ovr+'</span></button>';
+  }
+  document.getElementById('teamGrid').innerHTML=h;
+}
+function pickTeam(el){
+  var bs=document.querySelectorAll('.team-btn');
+  for(var i=0;i<bs.length;i++) bs[i].classList.remove('sel');
+  el.classList.add('sel');
+  selTeam=parseInt(el.getAttribute('data-i'));
+}
+function updateAttrPrev(){
+  var d=posDefs[selPos]; if(!d) return;
+  var names={shooting:'Mid-Range',threePoint:'3-Point',insideScoring:'Inside',defense:'Defense',athleticism:'Athleticism',playmaking:'Playmaking',rebounding:'Rebounding'};
+  var h='';
+  for(var k in d){
+    var v=d[k], c=attrColor(v);
+    h+='<div class="ab"><span class="ab-lbl">'+names[k]+'</span><div class="ab-track"><div class="ab-fill" style="width:'+v+'%;background:'+c+'"></div></div><span class="ab-val" style="color:'+c+'">'+v+'</span></div>';
+  }
+  document.getElementById('attrPrev').innerHTML=h;
+}
+function attrColor(v){ return v>=90?'#9b59b6':v>=80?'#2ecc71':v>=70?'#f5a623':v>=60?'#e67e22':'#e74c3c'; }
+
+function startCareer(){
+  var n=document.getElementById('pName').value.trim();
+  if(!n){ alert('Enter a name!'); return; }
+  google.script.run.withSuccessHandler(function(p){ P=p; showDash(); }).nbaCreatePlayer(n,selPos,selTeam);
+}
+function loadSave(){
+  google.script.run.withSuccessHandler(function(s){ if(s){P=s; showDash();} }).nbaLoadGame();
+}
+
+/* ===== DASHBOARD ===== */
+function showDash(){ go('dash'); refresh(); }
+
+function refresh(){
+  if(!P) return;
+  document.getElementById('dPos').textContent=P.position;
+  document.getElementById('dName').textContent=P.name;
+  document.getElementById('dTeam').textContent=P.team.name;
+  document.getElementById('dOvr').textContent=P.ovr+' OVR';
+  document.getElementById('dVc').textContent=fmt(P.vc);
+  document.getElementById('dSzn').textContent=P.season;
+  rHub();
+}
+
+/* ===== HUB ===== */
+function rHub(){
+  var gp=Math.max(1,P.gamesPlayed), rem=82-P.gamesPlayed, done=P.gamesPlayed>=82;
+  var ppg=(P.seasonStats.points/gp).toFixed(1), rpg=(P.seasonStats.rebounds/gp).toFixed(1), apg=(P.seasonStats.assists/gp).toFixed(1), spg=(P.seasonStats.steals/gp).toFixed(1), bpg=(P.seasonStats.blocks/gp).toFixed(1);
+
+  var h='<div class="hub-g">';
+  // Record
+  h+='<div class="card"><div class="card-t">SEASON RECORD</div><div class="rec"><span class="w">'+P.seasonRecord.wins+'</span><span class="sep">-</span><span class="l">'+P.seasonRecord.losses+'</span></div><div class="gl">'+(rem>0?rem+' games left':'Season complete!')+'</div></div>';
+  // Averages
+  h+='<div class="card"><div class="card-t">SEASON AVERAGES</div><div class="ms">'+ms(ppg,'PPG')+ms(rpg,'RPG')+ms(apg,'APG')+ms(spg,'SPG')+ms(bpg,'BPG')+'</div></div>';
+  // Play
+  h+='<div class="card"><div class="card-t">PLAY</div><div class="act">';
+  h+='<button class="btn btn-pri btn-w" id="b1" onclick="play(1)"'+(done?' disabled':'')+'>PLAY NEXT GAME</button>';
+  h+='<button class="btn btn-sec btn-w" id="b5" onclick="play(5)"'+(done?' disabled':'')+'>SIM 5 GAMES</button>';
+  h+='<button class="btn btn-sec btn-w" id="b10" onclick="play(10)"'+(done?' disabled':'')+'>SIM 10 GAMES</button>';
+  h+='<button class="btn btn-blue btn-w" onclick="simRest()"'+(done?' disabled':'')+'>SIM REST OF SEASON</button>';
+  h+='</div></div>';
+  // Season actions
+  h+='<div class="card"><div class="card-t">SEASON</div><div class="act">';
+  h+='<button class="btn btn-gold btn-w" onclick="playoffs()"'+(done&&P.playoffRound===0?'':' disabled')+'>ENTER PLAYOFFS</button>';
+  h+='<button class="btn btn-blue btn-w" onclick="endSzn()"'+(done?'':' disabled')+'>END SEASON</button>';
+  h+='<button class="btn btn-ghost btn-w" onclick="save()">💾 SAVE GAME</button>';
+  h+='</div></div>';
+  h+='</div>';
+
+  // Last game
+  if(P.gameLog && P.gameLog.length>0) h+=rLastGame(P.gameLog[0]);
+  // Playoff bracket
+  if(P.playoffResults && P.playoffResults.length>0) h+=rPlayoffs();
+
+  document.getElementById('t-hub').innerHTML=h;
+}
+
+function ms(v,l){ return '<div class="ms-i"><span class="ms-v">'+v+'</span><span class="ms-l">'+l+'</span></div>'; }
+
+function rLastGame(r){
+  var oc=r.won?'cg':'cr', ot=r.won?'W':'L';
+  var s=r.stats;
+  var h='<div class="lg-box"><div class="card-t">LAST GAME</div>';
+  h+='<div class="g-out '+oc+'">'+ot+'</div>';
+  h+='<div class="g-res"><div class="g-tm"><div class="g-tn">'+P.team.abbr+'</div><div class="g-sc">'+r.teamScore+'</div></div><div class="g-vs">vs</div><div class="g-tm"><div class="g-tn">'+r.opponent.abbr+'</div><div class="g-sc">'+r.oppScore+'</div></div></div>';
+  h+='<div class="g-sl">'+ms(s.points,'PTS')+ms(s.rebounds,'REB')+ms(s.assists,'AST')+ms(s.steals,'STL')+ms(s.blocks,'BLK')+ms(s.minutes,'MIN')+'</div>';
+  h+='<div class="g-det">'+s.fgm+'/'+s.fga+' FG &nbsp; '+s.tpm+'/'+s.tpa+' 3PT &nbsp; '+s.ftm+'/'+s.fta+' FT</div>';
+  h+='<div class="g-vc">+'+r.vcEarned+' VC</div></div>';
+  return h;
+}
+
+function rPlayoffs(){
+  var h='<div class="po-box"><div class="card-t">PLAYOFFS</div>';
+  for(var i=0;i<P.playoffResults.length;i++){
+    var r=P.playoffResults[i], sc=r.won?'cg':'cr', st=r.won?'WON':'ELIMINATED';
+    h+='<div class="po-rd"><div class="po-rn">'+r.round+'</div><div class="po-rs"><span class="'+sc+'">'+st+'</span> — '+r.wins+'-'+r.losses+'</div></div>';
+  }
+  h+='</div>';
+  return h;
+}
+
+/* ===== PLAY ===== */
+function play(n){
+  if(P.gamesPlayed>=82) return;
+  n=Math.min(n,82-P.gamesPlayed);
+  setBusy(true);
+  google.script.run.withSuccessHandler(function(d){
+    P=d.player; refresh(); setBusy(false);
+  }).nbaSimMultiple(P,n,false);
+}
+function simRest(){ play(82-P.gamesPlayed); }
+function setBusy(b){
+  var ids=['b1','b5','b10'];
+  for(var i=0;i<ids.length;i++){
+    var el=document.getElementById(ids[i]);
+    if(el) el.disabled=b;
+  }
+}
+
+/* ===== PLAYOFFS ===== */
+function playoffs(){
+  if(P.gamesPlayed<82) return;
+  google.script.run.withSuccessHandler(function(d){
+    P=d.player; refresh();
+    if(d.results.length===4 && d.results[3].won){
+      modal('<h2>🏆 NBA CHAMPION!</h2><p>You won the Championship and Finals MVP!</p><p class="cy" style="font-size:1rem;margin-top:8px">Season '+P.season+' Champion</p>');
+    } else {
+      var lr=d.results[d.results.length-1];
+      modal('<h2>Season Over</h2><p>Eliminated in the <b>'+lr.round+'</b></p><p>'+lr.wins+'-'+lr.losses+'</p>');
+    }
+  }).nbaSimPlayoffs(P);
+}
+
+/* ===== END SEASON ===== */
+function endSzn(){
+  google.script.run.withSuccessHandler(function(d){
+    P=d.player;
+    var sa=d.seasonAvg, msg='<h2>Season Complete!</h2><p style="margin:6px 0">'+sa.ppg+' PPG / '+sa.rpg+' RPG / '+sa.apg+' APG</p><p style="color:var(--text3)">Record: '+sa.record+'</p>';
+    if(d.awards.length>0){
+      msg+='<div style="margin-top:10px">';
+      for(var i=0;i<d.awards.length;i++) msg+='<p class="cy" style="font-weight:700;margin:3px 0">🏆 '+d.awards[i]+'</p>';
+      msg+='</div>';
+    }
+    msg+='<p style="margin-top:10px;color:var(--text2)">Entering Season '+P.season+'</p>';
+    modal(msg);
+    refresh();
+  }).nbaEndSeason(P);
+}
+
+/* ===== SAVE ===== */
+function save(){
+  google.script.run.withSuccessHandler(function(){ modal('<h2>Game Saved!</h2><p>Your progress has been saved.</p>'); }).nbaSaveGame(P);
+}
+
+/* ===== STATS ===== */
+function rStats(){
+  if(!P) return;
+  var gp=Math.max(1,P.gamesPlayed), h='';
+
+  var pg=[{v:(P.seasonStats.points/gp).toFixed(1),l:'PPG'},{v:(P.seasonStats.rebounds/gp).toFixed(1),l:'RPG'},{v:(P.seasonStats.assists/gp).toFixed(1),l:'APG'},{v:(P.seasonStats.steals/gp).toFixed(1),l:'SPG'},{v:(P.seasonStats.blocks/gp).toFixed(1),l:'BPG'},{v:P.seasonStats.fga>0?(P.seasonStats.fgm/P.seasonStats.fga*100).toFixed(1)+'%':'0%',l:'FG%'},{v:P.seasonStats.tpa>0?(P.seasonStats.tpm/P.seasonStats.tpa*100).toFixed(1)+'%':'0%',l:'3P%'}];
+  h+='<div class="s-sec"><h3>Season Per Game</h3><div class="s-grid">'+pg.map(function(s){return '<div class="s-card"><span class="ms-v">'+s.v+'</span><span class="ms-l">'+s.l+'</span></div>';}).join('')+'</div></div>';
+
+  var tot=[{v:P.gamesPlayed,l:'GP'},{v:P.seasonStats.points,l:'PTS'},{v:P.seasonStats.rebounds,l:'REB'},{v:P.seasonStats.assists,l:'AST'},{v:P.seasonStats.steals,l:'STL'},{v:P.seasonStats.blocks,l:'BLK'}];
+  h+='<div class="s-sec"><h3>Season Totals</h3><div class="s-grid">'+tot.map(function(s){return '<div class="s-card"><span class="ms-v">'+fmt(s.v)+'</span><span class="ms-l">'+s.l+'</span></div>';}).join('')+'</div></div>';
+
+  var cgp=Math.max(1,P.careerStats.gamesPlayed);
+  var car=[{v:P.careerStats.gamesPlayed,l:'GP'},{v:P.careerStats.points,l:'PTS'},{v:(P.careerStats.points/cgp).toFixed(1),l:'PPG'},{v:P.careerStats.rebounds,l:'REB'},{v:P.careerStats.assists,l:'AST'},{v:P.championships||0,l:'RINGS'}];
+  h+='<div class="s-sec"><h3>Career</h3><div class="s-grid">'+car.map(function(s){return '<div class="s-card"><span class="ms-v">'+fmt(s.v)+'</span><span class="ms-l">'+s.l+'</span></div>';}).join('')+'</div></div>';
+
+  // Game log
+  if(P.gameLog && P.gameLog.length>0){
+    h+='<div class="s-sec"><h3>Recent Games</h3><div style="overflow-x:auto"><table class="log"><thead><tr><th>OPP</th><th>RESULT</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>FG</th><th>3PT</th><th>MIN</th></tr></thead><tbody>';
+    for(var i=0;i<P.gameLog.length;i++){
+      var g=P.gameLog[i],s=g.stats,rc=g.won?'cg':'cr',rt=g.won?'W '+g.teamScore+'-'+g.oppScore:'L '+g.teamScore+'-'+g.oppScore;
+      h+='<tr><td>'+g.opponent.abbr+'</td><td class="'+rc+'">'+rt+'</td><td>'+s.points+'</td><td>'+s.rebounds+'</td><td>'+s.assists+'</td><td>'+s.steals+'</td><td>'+s.blocks+'</td><td>'+s.fgm+'/'+s.fga+'</td><td>'+s.tpm+'/'+s.tpa+'</td><td>'+s.minutes+'</td></tr>';
+    }
+    h+='</tbody></table></div></div>';
+  }
+  document.getElementById('t-stats').innerHTML=h;
+}
+
+/* ===== UPGRADES ===== */
+function rUpgrades(){
+  if(!P) return;
+  var names={shooting:{n:'Mid-Range',i:'🎯'},threePoint:{n:'3-Point',i:'🏹'},insideScoring:{n:'Inside',i:'💪'},defense:{n:'Defense',i:'🛡️'},athleticism:{n:'Athleticism',i:'⚡'},playmaking:{n:'Playmaking',i:'🧠'},rebounding:{n:'Rebounding',i:'🔄'}};
+  var h='<div class="up-head"><h3>UPGRADE ATTRIBUTES</h3><div class="up-vc">VC: <b>'+fmt(P.vc)+'</b></div></div><div class="up-grid">';
+  for(var k in P.attributes){
+    var v=P.attributes[k], info=names[k]||{n:k,i:'📊'}, cost=upCost(v), can=P.vc>=cost&&v<99, c=attrColor(v);
+    h+='<div class="up-card"><div class="up-info"><div class="up-nm">'+info.i+' '+info.n+'</div><div class="up-val" style="color:'+c+'">'+v+'</div></div>';
+    h+='<div class="up-bar"><div class="up-track"><div class="up-fill" style="width:'+v+'%;background:'+c+'"></div></div><div class="up-cost">'+(v>=99?'MAXED':'Cost: '+fmt(cost)+' VC')+'</div></div>';
+    h+='<button class="btn btn-sm '+(can?'btn-pri':'btn-ghost')+'" '+(can?'':'disabled')+' onclick="doUp(\''+k+'\')">+1</button></div>';
+  }
+  h+='</div>';
+  document.getElementById('t-upgrades').innerHTML=h;
+}
+function upCost(v){ return v<70?200:v<80?500:v<85?1000:v<90?2000:v<95?4000:8000; }
+function doUp(attr){
+  google.script.run.withSuccessHandler(function(d){
+    P=d.player; refresh(); rUpgrades();
+    if(!d.success) alert(d.message);
+  }).nbaUpgradeAttribute(P,attr);
+}
+
+/* ===== BADGES ===== */
+function rBadges(){
+  if(!P||!badgeInfo.badges) return;
+  var tiers=badgeInfo.tiers, tc=['c-bronze','c-silver','c-gold','c-hof'];
+  var icons={sharpshooter:'🏹',slasher:'⚔️',playmaker:'🧠',rim_protector:'🛡️',glass_cleaner:'🔄',iron_man:'🦾',scorer:'🔥',facilitator:'💫',clutch:'❄️'};
+  var h='<h3 style="font-size:.75rem;letter-spacing:2px;color:var(--text3);margin-bottom:10px">BADGES</h3><div class="bd-grid">';
+  for(var i=0;i<badgeInfo.badges.length;i++){
+    var b=badgeInfo.badges[i], tier=P.badges[b.id], earned=tier!==undefined&&tier>=0;
+    h+='<div class="bd-card '+(earned?'earned':'locked')+'"><div class="bd-icon">'+(icons[b.id]||'🏅')+'</div><div class="bd-name">'+b.name+'</div>';
+    h+='<div class="bd-tier '+(earned?tc[tier]:'')+'">'+(earned?tiers[tier]:'Locked')+'</div>';
+    h+='<div class="bd-desc">'+b.desc+'</div></div>';
+  }
+  h+='</div>';
+  document.getElementById('t-badges').innerHTML=h;
+}
+
+/* ===== AWARDS ===== */
+function rAwards(){
+  if(!P) return;
+  var counts={MVP:0,ROY:0,'All-Star':0,Champion:0,'All-NBA':0,DPOY:0,'Finals MVP':0};
+  for(var i=0;i<P.awards.length;i++){
+    var a=P.awards[i];
+    if(a.indexOf('MVP (')===0) counts.MVP++;
+    else if(a.indexOf('Rookie')>=0) counts.ROY++;
+    else if(a.indexOf('All-Star')>=0) counts['All-Star']++;
+    else if(a.indexOf('NBA Champion')>=0) counts.Champion++;
+    else if(a.indexOf('All-NBA')>=0) counts['All-NBA']++;
+    else if(a.indexOf('Defensive')>=0) counts.DPOY++;
+    else if(a.indexOf('Finals')>=0) counts['Finals MVP']++;
+  }
+  var h='<h3 style="font-size:.75rem;letter-spacing:2px;color:var(--text3);margin-bottom:10px">TROPHY CASE</h3><div class="aw-sum">';
+  var any=false;
+  for(var k in counts){ if(counts[k]>0){ h+='<div class="aw-ct"><div class="n">'+counts[k]+'</div><div class="al">'+k+'</div></div>'; any=true; } }
+  if(!any) h+='<p style="color:var(--text3);font-style:italic">No awards yet. Keep grinding!</p>';
+  h+='</div><div class="aw-list">';
+  if(P.awards.length===0) h+='<p style="color:var(--text3)">Play through seasons to earn awards!</p>';
+  for(var j=P.awards.length-1;j>=0;j--){
+    var aw=P.awards[j], ic='🏅';
+    if(aw.indexOf('MVP')>=0) ic='🏆'; else if(aw.indexOf('Rookie')>=0) ic='🌟'; else if(aw.indexOf('All-Star')>=0) ic='⭐'; else if(aw.indexOf('Champion')>=0) ic='💍'; else if(aw.indexOf('All-NBA')>=0) ic='📋'; else if(aw.indexOf('Defensive')>=0) ic='🛡️';
+    h+='<div class="aw-item"><span class="aw-icon">'+ic+'</span><span class="aw-text">'+aw+'</span></div>';
+  }
+  h+='</div>';
+  document.getElementById('t-awards').innerHTML=h;
+}
+
+/* ===== HISTORY ===== */
+function rHistory(){
+  if(!P||!P.allSeasonAverages||P.allSeasonAverages.length===0){
+    document.getElementById('t-history').innerHTML='<p style="color:var(--text3)">Complete a season to see history</p>'; return;
+  }
+  var h='<h3 style="font-size:.75rem;letter-spacing:2px;color:var(--text3);margin-bottom:10px">SEASON HISTORY</h3><div style="overflow-x:auto"><table class="hist"><thead><tr><th>SZN</th><th>GP</th><th>PPG</th><th>RPG</th><th>APG</th><th>SPG</th><th>BPG</th><th>RECORD</th></tr></thead><tbody>';
+  for(var i=0;i<P.allSeasonAverages.length;i++){
+    var s=P.allSeasonAverages[i];
+    h+='<tr><td>'+s.season+'</td><td>'+s.gp+'</td><td>'+s.ppg+'</td><td>'+s.rpg+'</td><td>'+s.apg+'</td><td>'+s.spg+'</td><td>'+s.bpg+'</td><td>'+s.record+'</td></tr>';
+  }
+  h+='</tbody></table></div>';
+  document.getElementById('t-history').innerHTML=h;
+}
+
+/* ===== MODAL ===== */
+function modal(html){
+  document.getElementById('modalC').innerHTML=html+'<button class="btn btn-pri" onclick="closeModal()">CONTINUE</button>';
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('show'); }
+
+/* ===== UTIL ===== */
+function fmt(n){ return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':''+n; }
+</script>
+</body>
+</html>
